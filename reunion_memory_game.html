@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>同學會回憶大富翁</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+            text-align: center;
+            z-index: 10;
+            position: relative;
+        }
+
+        .title {
+            font-size: 2.5em;
+            color: #4a5568;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #718096;
+            margin-bottom: 30px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin: 30px 0;
+            padding: 20px;
+            background: rgba(106, 90, 205, 0.1);
+            border-radius: 15px;
+        }
+
+        .game-cell {
+            aspect-ratio: 1;
+            background: linear-gradient(145deg, #ffffff, #e2e8f0);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-cell:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            background: linear-gradient(145deg, #f7fafc, #edf2f7);
+        }
+
+        .game-cell.completed {
+            background: linear-gradient(145deg, #68d391, #38a169);
+            color: white;
+            transform: scale(0.95);
+        }
+
+        .game-cell.current {
+            background: linear-gradient(145deg, #ffd700, #ffb347);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .cell-icon {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .cell-text {
+            font-size: 0.9em;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .player-info {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .player-card {
+            background: linear-gradient(145deg, #4299e1, #3182ce);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #f093fb, #f5576c);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translate(-50%, -60%); opacity: 0; }
+            to { transform: translate(-50%, -50%); opacity: 1; }
+        }
+
+        .dice {
+            font-size: 3em;
+            margin: 15px;
+            display: inline-block;
+            animation: roll 1s ease-in-out;
+        }
+
+        @keyframes roll {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .memory-card {
+            background: linear-gradient(145deg, #ffeaa7, #fdcb6e);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 15px 0;
+        }
+
+        .score-display {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2d3748;
+            margin: 10px 0;
+        }
+
+        @media (max-width: 768px) {
+            .title { font-size: 2em; }
+            .game-board { grid-template-columns: repeat(4, 1fr); }
+            .cell-icon { font-size: 1.5em; }
+            .cell-text { font-size: 0.8em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    
+    <div class="game-container">
+        <h1 class="title">🎓 722同學會回憶大富翁 🎓</h1>
+<p class="subtitle">重溫大學青春歲月，分享美好回憶</p>
+        
+        <div class="player-info">
+            <div class="player-card">
+                <div>當前玩家：<span id="currentPlayer">玩家1</span></div>
+                <div class="score-display">分數：<span id="currentScore">0</span></div>
+            </div>
+            <div class="player-card">
+                <div>遊戲進度</div>
+                <div class="score-display"><span id="completedCells">0</span> / 24</div>
+            </div>
+        </div>
+
+        <div class="game-board" id="gameBoard"></div>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="rollDice()">🎲 擲骰子</button>
+            <button class="btn btn-secondary" onclick="resetGame()">🔄 重新開始</button>
+            <button class="btn btn-secondary" onclick="showInstructions()">❓ 遊戲說明</button>
+        </div>
+
+        <div id="diceResult" class="score-display" style="margin-top: 15px;"></div>
+    </div>
+
+    <!-- 模態框 -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div id="modalContent"></div>
+            <button class="btn btn-primary" onclick="closeModal()" style="margin-top: 20px;">關閉</button>
+        </div>
+    </div>
+
+    <script>
+        const memories = [
+            { icon: "📚", text: "總圖書館", question: "在總圖熬夜到幾點過？最常坐哪一層？", type: "share" },
+            { icon: "👩‍🏫", text: "王正怡教授總總", question: "王正怡教授課堂上的經典語錄或難忘回憶", type: "story" },
+            { icon: "🍜", text: "學生餐廳", question: "最常吃的學生餐廳菜色是什麼？", type: "share" },
+            { icon: "🍧", text: "學校對面冰店", question: "學校對面冰店最愛點什麼？和誰一起去的？", type: "share" },
+            { icon: "🏃", text: "操場", question: "在操場跑步或運動的回憶", type: "story" },
+            { icon: "🎭", text: "社團教室", question: "參加過什麼社團？有什麼難忘經歷？", type: "story" },
+            { icon: "💕", text: "那年追的女孩", question: "大學時期的暗戀或告白經歷", type: "funny" },
+            { icon: "🦷", text: "牙科實驗室加班奮戰", question: "在牙科實驗室熬夜做實驗的血淚史", type: "story" },
+            { icon: "🧬", text: "生物翁教授", question: "翁教授的生物課有什麼難忘回憶？", type: "funny" },
+            { icon: "🏠", text: "宿舍", question: "宿舍生活最難忘的事情", type: "story" },
+            { icon: "🔬", text: "組織學顯微鏡跑台", question: "組織學跑台考試的緊張刺激回憶", type: "funny" },
+            { icon: "📝", text: "期末考", question: "最緊張刺激的期末考經歷", type: "funny" },
+            { icon: "🥞", text: "解剖教室後面蛋餅", question: "解剖課後吃蛋餅的療癒時光回憶", type: "story" },
+            { icon: "💝", text: "校園裡面的告白", question: "在校園裡發生的告白故事或浪漫回憶", type: "share" },
+            { icon: "🏃‍♀️", text: "翹課實錄", question: "最經典的翹課經歷或被抓包的糗事", type: "funny" },
+            { icon: "🎉", text: "寢室聯誼", question: "寢室聯誼的有趣回憶或搞笑事件", type: "share" },
+            { icon: "👨‍🔬", text: "實驗室楊先生", question: "實驗室楊先生的經典語錄或難忘互動", type: "story" },
+            { icon: "📷", text: "畢業典禮", question: "畢業典禮當天的心情和回憶", type: "story" },
+            { icon: "💌", text: "系學會", question: "參與系上活動的經歷", type: "share" },
+            { icon: "🚨", text: "舞會被臨檢經驗", question: "舞會或活動被臨檢時的緊張刺激回憶", type: "funny" },
+            { icon: "😴", text: "上課睡覺", question: "最容易睡著的課是哪一堂？", type: "funny" },
+            { icon: "💃", text: "迎新舞會", question: "迎新舞會的青澀回憶或有趣經歷", type: "story" },
+            { icon: "📋", text: "實習", question: "實習或打工的有趣經歷", type: "share" },
+            { icon: "✨", text: "畢業旅行", question: "畢業旅行去了哪裡？最難忘什麼？", type: "story" }
+        ];
+
+        let currentPosition = 0;
+        let completedCells = [];
+        let playerScore = 0;
+        let currentPlayer = "玩家1";
+
+        // 初始化星星背景
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // 初始化遊戲板
+        function initializeBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            
+            memories.forEach((memory, index) => {
+                const cell = document.createElement('div');
+                cell.className = 'game-cell';
+                cell.id = `cell-${index}`;
+                if (index === 0) cell.classList.add('current');
+                
+                cell.innerHTML = `
+                    <div class="cell-icon">${memory.icon}</div>
+                    <div class="cell-text">${memory.text}</div>
+                `;
+                
+                cell.onclick = () => openMemoryCard(index);
+                board.appendChild(cell);
+            });
+        }
+
+        // 擲骰子
+        function rollDice() {
+            const dice = Math.floor(Math.random() * 6) + 1;
+            document.getElementById('diceResult').innerHTML = `🎲 擲出了 ${dice} 點！`;
+            
+            // 移除當前位置標記
+            document.getElementById(`cell-${currentPosition}`).classList.remove('current');
+            
+            // 計算新位置
+            currentPosition = (currentPosition + dice) % 24;
+            
+            // 添加新的當前位置標記
+            const newCell = document.getElementById(`cell-${currentPosition}`);
+            newCell.classList.add('current');
+            
+            // 自動打開記憶卡
+            setTimeout(() => openMemoryCard(currentPosition), 1000);
+        }
+
+        // 打開記憶卡
+        function openMemoryCard(index) {
+            const memory = memories[index];
+            let typeText = "";
+            let bgColor = "";
+            
+            switch(memory.type) {
+                case "share": typeText = "分享回憶"; bgColor = "#4299e1"; break;
+                case "story": typeText = "說故事時間"; bgColor = "#38a169"; break;
+                case "funny": typeText = "搞笑時刻"; bgColor = "#ed8936"; break;
+            }
+            
+            const content = `
+                <div class="memory-card" style="background: ${bgColor}; color: white;">
+                    <div style="font-size: 3em; margin-bottom: 10px;">${memory.icon}</div>
+                    <h3>${memory.text}</h3>
+                    <p style="margin: 15px 0; font-size: 1.2em;">${typeText}</p>
+                    <div style="background: rgba(255,255,255,0.2); padding: 15px; border-radius: 10px; margin: 15px 0;">
+                        <p style="font-size: 1.1em; font-weight: bold;">${memory.question}</p>
+                    </div>
+                    <p style="font-size: 0.9em; opacity: 0.9;">現在輪到你分享啦！說完記得按關閉繼續遊戲 😊</p>
+                </div>
+            `;
+            
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('modal').style.display = 'block';
+            
+            // 標記為已完成
+            if (!completedCells.includes(index)) {
+                completedCells.push(index);
+                document.getElementById(`cell-${index}`).classList.add('completed');
+                playerScore += 10;
+                updateDisplay();
+            }
+        }
+
+        // 更新顯示
+        function updateDisplay() {
+            document.getElementById('currentScore').textContent = playerScore;
+            document.getElementById('completedCells').textContent = completedCells.length;
+            
+            if (completedCells.length === 24) {
+                setTimeout(() => {
+                    alert('🎉 恭喜！你完成了所有回憶收集！\n希望這些回憶讓大家更期待同學會！');
+                }, 500);
+            }
+        }
+
+        // 關閉模態框
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        // 重置遊戲
+        function resetGame() {
+            if (confirm('確定要重新開始遊戲嗎？')) {
+                currentPosition = 0;
+                completedCells = [];
+                playerScore = 0;
+                document.getElementById('diceResult').innerHTML = '';
+                
+                // 重置所有格子
+                document.querySelectorAll('.game-cell').forEach((cell, index) => {
+                    cell.className = 'game-cell';
+                    if (index === 0) cell.classList.add('current');
+                });
+                
+                updateDisplay();
+            }
+        }
+
+        // 顯示遊戲說明
+        function showInstructions() {
+            const instructions = `
+                <div style="text-align: left;">
+                    <h3 style="color: #4a5568; margin-bottom: 15px;">🎮 遊戲說明</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin: 10px 0; padding: 8px; background: #f7fafc; border-radius: 5px;">
+                            🎲 <strong>擲骰子：</strong>點擊擲骰子按鈕，根據點數前進
+                        </li>
+                        <li style="margin: 10px 0; padding: 8px; background: #f7fafc; border-radius: 5px;">
+                            💬 <strong>分享回憶：</strong>到達格子後回答問題，分享學生時代的回憶
+                        </li>
+                        <li style="margin: 10px 0; padding: 8px; background: #f7fafc; border-radius: 5px;">
+                            ⭐ <strong>收集回憶：</strong>每完成一個格子獲得10分
+                        </li>
+                        <li style="margin: 10px 0; padding: 8px; background: #f7fafc; border-radius: 5px;">
+                            🏆 <strong>遊戲目標：</strong>收集所有24個校園回憶
+                        </li>
+                    </ul>
+                    <div style="margin-top: 20px; padding: 15px; background: #e6fffa; border-radius: 10px;">
+                        <p style="color: #234e52; font-weight: bold;">💡 小提示</p>
+                        <p style="color: #234e52; margin: 5px 0;">這是722同學會專屬的回憶遊戲！重點在於分享大學時光的點點滴滴，增進老同學之間的感情。大家可以一起玩，輪流分享各自的校園故事！</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('modalContent').innerHTML = instructions;
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        // 點擊模態框外部關閉
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // 初始化遊戲
+        document.addEventListener('DOMContentLoaded', function() {
+            createStars();
+            initializeBoard();
+            updateDisplay();
+        });
+    </script>
+</body>
+</html>
